@@ -1,0 +1,20 @@
+{
+  "name": "snapshot",
+  "version": "1.0.0",
+  "description": "Snapshot : chasse photo + contrats, un jeu en plein air sur téléphone",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.43.1",
+    "socket.io-client": "^4.8.4"
+  }
+}
