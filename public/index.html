@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140b33">
+<title>Snapshot</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Archivo:wght@400;600;800&family=Permanent+Marker&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Décor de fond : la ville la nuit -->
+<div class="decor" aria-hidden="true">
+  <img class="scene" src="scene.svg" alt="">
+  <div class="veil"></div>
+</div>
+<div id="flash" class="flash"></div>
+
+<!-- Règles de sécurité (à accepter avant de jouer) -->
+<section id="safety" class="screen" hidden>
+  <div class="mini"><img src="logo.svg" alt=""><span class="word">Snap<span>shot</span></span></div>
+  <div class="card">
+    <h2>Avant de jouer</h2>
+    <p class="muted">Snapshot se joue dans la vraie rue. Ces règles sont obligatoires pour tous les joueurs.</p>
+    <ol class="safelist">
+      <li><b>Ne cours jamais sur la route ni sur un parking.</b> Marche vite si tu veux, mais regarde toujours autour de toi.</li>
+      <li><b>Traverse seulement aux passages piétons, quand le feu piéton est vert.</b> Jamais au feu rouge, même si quelqu'un te poursuit.</li>
+      <li><b>Ne regarde pas ton téléphone en marchant ou en traversant.</b> Arrête-toi d'abord, puis vise.</li>
+      <li><b>Reste dans la zone de jeu.</b> N'entre jamais dans une propriété privée, un chantier, une voie ferrée ou un endroit fermé.</li>
+      <li><b>Respecte les passants.</b> Ne les bouscule pas et ne prends pas d'inconnus en photo sans leur accord. Pas de photo dans les toilettes, les vestiaires ou près des écoles.</li>
+      <li><b>Pas d'objet ni de geste qui peut faire peur</b> (faux pistolet, masque, cagoule…). Tu « vises » uniquement avec ton téléphone.</li>
+      <li><b>Joue en groupe, de jour de préférence, et préviens un proche.</b> Les moins de 18 ans jouent avec l'accord d'un parent.</li>
+      <li><b>La sécurité passe avant les points.</b> Si quelqu'un est blessé, en danger ou te demande d'arrêter, tu t'arrêtes.</li>
+    </ol>
+  </div>
+  <label class="check card">
+    <input type="checkbox" id="accept">
+    <span>J'ai lu ces règles, je m'engage à les respecter et je joue sous ma propre responsabilité.</span>
+  </label>
+  <button id="acceptBtn" class="btn big" disabled>J'accepte et je continue</button>
+</section>
+
+<!-- Création du profil -->
+<section id="profile" class="screen" hidden>
+  <div class="mini"><img src="logo.svg" alt=""><span class="word">Snap<span>shot</span></span></div>
+  <div class="card">
+    <h2>Crée ton profil</h2>
+    <p class="muted">Les autres joueurs te verront avec ce prénom et cette photo. Mets ton vrai prénom pour qu'on te reconnaisse.</p>
+    <div class="avatarpick">
+      <button id="avatarBtn" class="avatar big" type="button" aria-label="Prendre un selfie">
+        <img id="avatarImg" alt="" hidden>
+        <svg id="avatarPh" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
+      <div>
+        <b>Ton selfie</b>
+        <p class="muted">Facultatif, mais ça aide ton chasseur à te reconnaître (et toi à reconnaître ta cible).</p>
+        <button id="avatarBtn2" class="btn small alt" type="button">Prendre un selfie</button>
+      </div>
+    </div>
+    <label for="name">Ton prénom</label>
+    <input id="name" maxlength="20" autocomplete="given-name" placeholder="Ex : Léa">
+  </div>
+  <button id="saveProfile" class="btn big">Créer mon profil</button>
+  <p class="muted center">Ton profil reste enregistré sur ce téléphone.</p>
+</section>
+
+<!-- Accueil -->
+<section id="home" class="screen" hidden>
+  <div class="hero">
+    <img class="logo" src="logo.svg" alt="">
+    <h1 class="word">Snap<span>shot</span></h1>
+    <p class="tagline">La chasse photo grandeur nature</p>
+    <p class="lead">Réussis les défis photo avant les autres. Prends ta cible en photo sans te faire voir. Et méfie-toi : quelqu'un te chasse aussi.</p>
+    <div class="chips">
+      <span>2 à 8 joueurs · 30 en Premium</span><span>10 à 90 min</span><span>100 % dehors</span>
+    </div>
+  </div>
+  <div class="ticker card" aria-live="off">
+    <span class="live"><i></i>Exemple de partie</span>
+    <div id="tick" class="tickline">Léa a contracté Max (+6)</div>
+  </div>
+  <div class="card">
+    <div class="me-chip">
+      <span id="meAvatar" class="avatar"></span>
+      <div class="tinfo"><div class="lbl">Tu joues en tant que</div><b id="meName"></b></div>
+      <button id="editProfile" class="btn small alt">Modifier</button>
+    </div>
+    <button id="create" class="btn big">Créer une partie</button>
+    <div class="or"><span>ou rejoindre</span></div>
+    <div class="row">
+      <input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off">
+      <button id="join" class="btn alt">Rejoindre</button>
+    </div>
+  </div>
+  <button id="shopBtn" class="shopcard card" type="button">
+    <span class="shopico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9l1.5-5h11L19 9M4 9h16l-1 11H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 13a3 3 0 0 0 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+    <span class="tinfo"><b>Boutique</b><span class="muted">Premium, packs de défis, cadres photo, album souvenir</span></span>
+    <span class="arrow">›</span>
+  </button>
+
+  <h2 class="sect">Comment on joue</h2>
+  <div class="features">
+    <article class="feat">
+      <svg viewBox="0 0 120 90" class="art"><rect x="22" y="8" width="76" height="76" rx="4" fill="#fffbef" transform="rotate(-6 60 46)"/><rect x="30" y="16" width="60" height="46" fill="#ff3d7f" transform="rotate(-6 60 46)"/><circle cx="58" cy="40" r="12" fill="#ffd84a" transform="rotate(-6 60 46)"/><path d="M84 6l4 10 10 2-8 6 2 10-8-6-8 6 2-10-8-6 10-2z" fill="#fff"/></svg>
+      <b>Défis photo</b>
+      <p>Toutes les quelques minutes : « un truc rouge », « un chien »… Le premier qui envoie la photo gagne.</p>
+    </article>
+    <article class="feat">
+      <svg viewBox="0 0 120 90" class="art"><circle cx="60" cy="40" r="16" fill="#7b5cff"/><path d="M34 88c4-22 14-30 26-30s22 8 26 30z" fill="#7b5cff"/><circle cx="60" cy="46" r="34" fill="none" stroke="#ff3d7f" stroke-width="4"/><path d="M60 4v14M60 74v14M18 46h14M88 46h14" stroke="#ff3d7f" stroke-width="5" stroke-linecap="round"/></svg>
+      <b>Ta cible secrète</b>
+      <p>Prends-la en photo sans te faire voir et vole-lui la moitié de ses points.</p>
+    </article>
+    <article class="feat">
+      <svg viewBox="0 0 120 90" class="art"><circle cx="60" cy="46" r="38" fill="none" stroke="#ffd84a" stroke-width="3" opacity=".5"/><circle cx="60" cy="46" r="24" fill="none" stroke="#ffd84a" stroke-width="3" opacity=".7"/><path d="M60 46L88 20" stroke="#ffd84a" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="30" r="5" fill="#ff3d7f"/><circle cx="78" cy="58" r="5" fill="#ff3d7f"/><circle cx="52" cy="70" r="5" fill="#ff3d7f"/></svg>
+      <b>Le scan</b>
+      <p>Toutes les 3 minutes, tout le monde apparaît sur la carte pendant 10 secondes. Mais qui est qui ?</p>
+    </article>
+    <article class="feat">
+      <svg viewBox="0 0 120 90" class="art"><path d="M20 46a40 40 0 0 1 70-26M100 46a40 40 0 0 1-70 26" fill="none" stroke="#7b5cff" stroke-width="6" stroke-linecap="round"/><path d="M92 6v16H76M28 86V70h16" fill="none" stroke="#7b5cff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="60" cy="46" r="10" fill="#ff3d7f"/></svg>
+      <b>Contre-attaque</b>
+      <p>Tu as repéré ton chasseur ? Photographie-le avant lui et c'est toi qui gagnes.</p>
+    </article>
+    <article class="feat">
+      <svg viewBox="0 0 120 90" class="art"><path d="M42 10l26 10v20c0 18-12 28-26 32-14-4-26-14-26-32V20z" fill="#7b5cff"/><path d="M30 40l9 9 16-18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="88" cy="50" r="22" fill="none" stroke="#ffd84a" stroke-width="4"/><path d="M88 50l12-12" stroke="#ffd84a" stroke-width="4" stroke-linecap="round"/></svg>
+      <b>Bonus</b>
+      <p>Radar pour voir ta cible, Bouclier pour être intouchable 3 minutes.</p>
+    </article>
+    <article class="feat">
+      <svg viewBox="0 0 120 90" class="art"><rect x="26" y="6" width="68" height="80" rx="4" fill="#fffbef" transform="rotate(5 60 46)"/><rect x="33" y="13" width="54" height="50" fill="#22104f" transform="rotate(5 60 46)"/><rect x="36" y="18" width="30" height="12" rx="6" fill="#ff3d7f" transform="rotate(5 60 46)"/><circle cx="62" cy="44" r="10" fill="#ffd84a" transform="rotate(5 60 46)"/></svg>
+      <b>Killcam</b>
+      <p>Chaque contrat réussi s'affiche en grand chez tout le monde. Pas de pitié.</p>
+    </article>
+  </div>
+
+  <h2 class="sect">Une partie, c'est</h2>
+  <ol class="steps">
+    <li><b>1</b><span>Tu crées la partie et choisis la zone sur la carte.</span></li>
+    <li><b>2</b><span>Tes potes rejoignent avec le code. Chacun reçoit une cible secrète.</span></li>
+    <li><b>3</b><span>Défis, contrats, scans, bonus : ça ne s'arrête jamais.</span></li>
+    <li><b>4</b><span>À la fin : classement, titres et galerie souvenir de toutes les photos.</span></li>
+  </ol>
+  <button id="showSafety" class="btn ghost">Revoir les règles de sécurité</button>
+</section>
+
+<!-- Salle d'attente -->
+<section id="lobby" class="screen" hidden>
+  <div class="mini"><img src="logo.svg" alt=""><span class="word">Snap<span>shot</span></span></div>
+  <div class="card ticket center">
+    <div class="muted">Code de la partie</div>
+    <div id="lobbyCode" class="bigcode">----</div>
+    <button id="copyCode" class="btn small alt">Copier le lien</button>
+  </div>
+  <div class="card">
+    <h2>Joueurs <span id="lobbyCount" class="pill"></span></h2>
+    <ul id="lobbyPlayers" class="plist"></ul>
+  </div>
+  <div class="card">
+    <h2>Réglages</h2>
+    <div id="hostSettings" class="row">
+      <label class="field">Durée
+        <select id="duration">
+          <option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option>
+          <option value="45">45 min</option><option value="60">60 min</option><option value="90">90 min</option>
+          <option value="120">2 h · Premium</option><option value="180">3 h · Premium</option>
+        </select>
+      </label>
+      <label class="field">Un défi toutes les
+        <select id="interval">
+          <option value="2">2 min</option><option value="3">3 min</option><option value="5">5 min</option><option value="8">8 min</option>
+        </select>
+      </label>
+    </div>
+    <p id="guestSettings" class="muted"></p>
+  </div>
+  <div id="premiumBox" class="card premiumbox"></div>
+  <div class="card" id="packsCard">
+    <h2>Packs de défis</h2>
+    <div id="packList" class="packlist"></div>
+  </div>
+  <div class="card" id="customCard">
+    <h2>Tes défis perso <span class="pill gold">Premium</span></h2>
+    <div id="customOn">
+      <p class="muted">Un défi par ligne (30 max). Ils passent en priorité pendant la partie.</p>
+      <textarea id="custom" rows="5" maxlength="2500" placeholder="Ex : Une photo avec le prof de sport&#10;Un selfie devant la boulangerie"></textarea>
+      <button id="customSave" class="btn small alt" type="button">Enregistrer mes défis</button>
+    </div>
+    <div id="customOff"><p class="muted">Invente tes propres défis pour ton groupe avec Snapshot Premium.</p><button class="btn small alt goShop" type="button">Voir le Premium</button></div>
+  </div>
+  <div class="card">
+    <h2>Zone de jeu</h2>
+    <p id="zoneText" class="muted">Aucune zone choisie.</p>
+    <div class="mapwrap small" id="zonePreviewWrap" hidden><div id="zonePreview" class="map mini-map"></div></div>
+    <button id="zoneBtn" class="btn alt">Choisir la zone</button>
+  </div>
+  <button id="start" class="btn big">Lancer la partie</button>
+  <p id="waitHost" class="muted center">En attente du créateur de la partie…</p>
+  <button id="leave" class="btn ghost">Quitter</button>
+</section>
+
+<!-- Jeu -->
+<section id="game" class="screen" hidden>
+  <header class="bar">
+    <div><span class="lbl">Temps</span><b id="timer">--:--</b></div>
+    <div class="mid">
+      <div id="gpsState" class="gps">GPS…</div>
+      <button id="muteBtn" class="mute" aria-label="Couper le son">Son</button>
+    </div>
+    <div class="right"><span class="lbl">Mes points</span><b id="myScore">0</b><span id="plus" class="plus"></span></div>
+  </header>
+  <div class="next">
+    <div><span class="lbl">Prochain défi</span><b id="nextDefi">--:--</b></div>
+    <div class="scanchip"><span class="lbl">Prochain scan</span><b id="nextScan">--:--</b></div>
+    <div><span class="lbl">Rang</span><b id="myRank">-</b></div>
+  </div>
+
+  <div id="chal" class="polaroid">
+    <div class="photo">
+      <div id="chalTag" class="tag">Défi</div>
+      <div id="chalText" class="chaltext">Le premier défi arrive…</div>
+      <span class="vf"></span>
+    </div>
+    <div id="chalTime" class="hand"></div>
+    <button id="chalBtn" class="btn big">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+      Prendre la photo
+    </button>
+  </div>
+
+  <div class="card target">
+    <div class="tavatar">
+      <span id="targetAvatar" class="avatar"></span>
+      <svg viewBox="0 0 48 48" class="reticle" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M24 0v9M24 39v9M0 24h9M39 24h9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+    </div>
+    <div class="tinfo">
+      <div class="lbl">Ta cible</div>
+      <div id="targetName" class="tname">?</div>
+    </div>
+    <button id="contractBtn" class="btn red">Contracter</button>
+  </div>
+
+  <div class="bonus">
+    <button id="radarBtn" class="btn tile">
+      <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12l6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      Radar <span id="radarN" class="pill">1</span>
+    </button>
+    <button id="shieldBtn" class="btn tile">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+      Bouclier <span id="shieldN" class="pill">1</span>
+    </button>
+    <button id="counterBtn" class="btn tile">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Contre-attaque
+    </button>
+  </div>
+  <div id="shieldState" class="shieldstate" hidden></div>
+
+  <div class="mapwrap"><div id="map" class="map"></div></div>
+
+  <div class="card">
+    <h2>Classement</h2>
+    <ol id="scores" class="plist"></ol>
+  </div>
+  <div class="card">
+    <h2>En direct</h2>
+    <ul id="feed" class="feed"></ul>
+  </div>
+  <button id="endNow" class="btn ghost" hidden>Terminer la partie maintenant</button>
+</section>
+
+<!-- Fin -->
+<section id="end" class="screen" hidden>
+  <div class="mini center-mini"><img src="logo.svg" alt=""></div>
+  <h1 class="center endtitle">Fin de la partie</h1>
+  <div id="titles" class="titles"></div>
+  <div class="card">
+    <h2>Classement final</h2>
+    <ol id="ranking" class="plist"></ol>
+  </div>
+  <div class="card">
+    <h2>Galerie souvenir</h2>
+    <div id="gallery" class="gallery"></div>
+    <button id="albumBtn" class="btn alt" type="button">Télécharger l'album souvenir</button>
+    <p id="albumHint" class="muted center" hidden>Touche une photo pour l'enregistrer en grand.</p>
+  </div>
+  <button id="again" class="btn big" hidden>Rejouer avec le même groupe</button>
+  <button id="quit" class="btn ghost">Quitter</button>
+</section>
+
+<!-- Boutique -->
+<section id="shop" class="screen" hidden>
+  <div class="mini"><img src="logo.svg" alt=""><span class="word">Snap<span>shot</span></span></div>
+  <h1 class="center endtitle">Boutique</h1>
+  <p id="shopMode" class="shopmode" hidden></p>
+  <div id="shopBody"><p class="muted center">Chargement…</p></div>
+  <div class="card">
+    <h2>Ton code joueur</h2>
+    <p class="muted">Tes achats sont liés à ce code. Garde-le : sur un nouveau téléphone, colle-le ici pour tout récupérer.</p>
+    <div class="row"><code id="myCode" class="mycode"></code><button id="copyMyCode" class="btn small alt" type="button">Copier</button></div>
+    <div class="row"><input id="restoreCode" placeholder="Coller un code joueur" autocomplete="off"><button id="restore" class="btn alt" type="button">Restaurer mes achats</button></div>
+  </div>
+  <p class="muted center small">Paiement sécurisé par Stripe. Achats définitifs, sauf le Pass Soirée (24 h).<br>Moins de 18 ans : demande à un parent avant d'acheter.</p>
+  <button id="shopBack" class="btn ghost" type="button">Retour</button>
+</section>
+
+<!-- Fenêtres -->
+<div id="ask" class="overlay" hidden>
+  <div class="modal">
+    <div id="askTitle" class="tag"></div>
+    <img id="askImg" alt="Photo envoyée">
+    <p id="askQ"></p>
+    <div id="askTime" class="muted"></div>
+    <div class="row">
+      <button id="askYes" class="btn"></button>
+      <button id="askNo" class="btn red"></button>
+    </div>
+  </div>
+</div>
+
+<div id="picker" class="overlay" hidden>
+  <div class="modal">
+    <div class="tag">Contre-attaque</div>
+    <p>Qui est ton chasseur, d'après toi ? Choisis-le, puis prends-le en photo.</p>
+    <div id="pickList" class="picklist"></div>
+    <button id="pickCancel" class="btn ghost">Annuler</button>
+  </div>
+</div>
+
+<div id="killcam" class="overlay kill" hidden>
+  <div class="modal polaroid killpol">
+    <div class="tag red">Killcam</div>
+    <img id="killImg" alt="Photo du contrat">
+    <h2 id="killTitle" class="hand"></h2>
+    <p id="killSub"></p>
+  </div>
+</div>
+
+<div id="zonePicker" class="overlay full" hidden>
+  <div class="zp">
+    <div class="zp-top">
+      <form id="zoneSearch" class="search">
+        <input id="zoneQuery" placeholder="Chercher un lieu : parc, place, ville…" autocomplete="off">
+        <button class="btn" type="submit">Chercher</button>
+      </form>
+      <p class="muted">Touche la carte pour placer le centre de la zone.</p>
+    </div>
+    <div id="zoneMap" class="zp-map"></div>
+    <div class="zp-bottom">
+      <label class="field">Taille de la zone : <b id="radiusLabel">500 m</b>
+        <input id="radius" type="range" min="100" max="3000" step="50" value="500">
+      </label>
+      <div class="row">
+        <button id="zoneMe" class="btn alt" type="button">Ma position</button>
+        <button id="zoneCancel" class="btn ghost" type="button">Annuler</button>
+        <button id="zoneOk" class="btn" type="button" disabled>Valider la zone</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="scan" class="overlay scan" hidden>
+  <div class="scanbox">
+    <div class="scanhead">
+      <span class="tag red">Scan</span>
+      <b id="scanCount"></b>
+      <span id="scanTime" class="scantime">10</span>
+    </div>
+    <div class="scanmapwrap">
+      <div id="scanMap" class="scanmap"></div>
+      <div class="sweep"></div>
+    </div>
+    <p class="muted center">Les points roses sont les autres joueurs. Ta cible est l'un d'eux… à toi de deviner lequel.</p>
+    <button id="scanClose" class="btn alt">Fermer</button>
+  </div>
+</div>
+
+<div id="fx" class="fx" aria-hidden="true"></div>
+<div id="alert" class="alertbar" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<input id="cam" type="file" accept="image/*" capture="environment" hidden>
+<input id="selfie" type="file" accept="image/*" capture="user" hidden>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="map.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Paiement de démonstration · Snapshot</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .demo { max-width: 440px; margin: 8vh auto 0; position: relative; z-index: 1; }
+  .warn { background: #5dffb0; color: #140b33; font-weight: 800; text-align: center; padding: 10px; border-radius: 12px; margin-bottom: 16px; }
+  .price { font: 400 44px Bungee, sans-serif; color: var(--yellow); margin: 6px 0 18px; }
+  .btn { width: 100%; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="warn">MODE DÉMO : aucun vrai paiement</div>
+  <div class="card center">
+    <img src="logo.svg" alt="" width="80">
+    <h2 id="name" style="justify-content:center"></h2>
+    <div id="price" class="price"></div>
+    <p class="muted">Cette page remplace le paiement Stripe pendant les tests. Sur le vrai site, les joueurs paient par carte ou Apple Pay.</p>
+    <button id="ok" class="btn big">Simuler le paiement</button>
+    <a class="btn ghost" href="/?shop=1">Annuler</a>
+    <p id="err" class="muted"></p>
+  </div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById('name').textContent = q.get('n') || 'Achat';
+  document.getElementById('price').textContent = ((+q.get('p') || 0) / 100).toFixed(2).replace('.', ',') + ' €';
+  document.getElementById('ok').onclick = async () => {
+    const r = await fetch('/api/demo-pay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: q.get('t') }) }).then(r => r.json()).catch(() => ({ error: 'Pas de connexion.' }));
+    if (r.error) { document.getElementById('err').textContent = r.error; return; }
+    location.href = '/?paid=demo&item=' + encodeURIComponent(r.item);
+  };
+</script>
+</body>
+</html>

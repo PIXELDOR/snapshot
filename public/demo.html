@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snapshot : la vidéo</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Archivo:wght@400;600;800&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+:root { --ink: #fff8e7; --yellow: #ffd84a; --pink: #ff3d7f; --violet: #7b5cff; --dark: #140b33; --paper: #fffbef; --muted: #b9aee0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #07031a; color: var(--ink); font: 16px/1.4 Archivo, system-ui, sans-serif; overflow: hidden; }
+.wrap { position: fixed; inset: 0; display: grid; grid-template-rows: 1fr auto; }
+.viewport { position: relative; overflow: hidden; display: grid; place-items: center; }
+.stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: center; overflow: hidden;
+  background: linear-gradient(180deg, #170b40, #2b1160); border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+.field { position: absolute; left: 0; top: 0; width: 880px; height: 720px; }
+.field svg { width: 100%; height: 100%; display: block; }
+
+/* Bandeau titre */
+.chapter { position: absolute; left: 24px; top: 22px; display: flex; align-items: center; gap: 10px; z-index: 5; }
+.chapter img { width: 46px; }
+.chapter span { font: 15px Bungee, sans-serif; padding: 6px 14px; border-radius: 99px; background: rgba(13,7,38,.75); border: 1px solid rgba(255,255,255,.2); color: var(--yellow); }
+
+/* Sous-titres */
+.caption { position: absolute; left: 30px; right: 430px; bottom: 26px; z-index: 6; text-align: center; }
+.caption p { display: inline-block; margin: 0; padding: 14px 22px; border-radius: 16px; background: rgba(7,3,26,.84);
+  font: 800 27px/1.25 Archivo, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.caption p b { color: var(--yellow); }
+.caption p.in { animation: capin .45s ease-out; }
+
+/* Téléphone */
+.phone { position: absolute; right: 70px; top: 50px; width: 310px; height: 620px; border-radius: 46px; background: #0b0620;
+  border: 10px solid #1b1430; box-shadow: 0 0 0 2px #3a2f5c, 0 30px 60px rgba(0,0,0,.55); overflow: hidden; z-index: 4; }
+.phone::before { content: ""; position: absolute; left: 50%; top: 8px; width: 90px; height: 22px; margin-left: -45px; border-radius: 12px; background: #000; z-index: 20; }
+.phone.shake { animation: shake .12s 10; }
+.scr { position: absolute; inset: 0; padding: 44px 16px 18px; display: none; flex-direction: column; gap: 12px;
+  background: linear-gradient(180deg, #0d0726, #1d0f4a 60%, #2a1160); }
+.scr.show { display: flex; }
+.scr h3 { margin: 0; font: 18px Bungee, sans-serif; color: var(--yellow); }
+.s-card { background: rgba(31,18,74,.9); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: 14px; }
+.s-btn { background: var(--yellow); color: var(--dark); border-radius: 12px; padding: 12px; text-align: center; font-weight: 800; box-shadow: 0 4px 0 #c9971c; }
+.s-btn.red { background: var(--pink); color: #fff; box-shadow: 0 4px 0 #b51f55; }
+.s-muted { color: var(--muted); font-size: 13px; }
+.s-word { font: 34px Bungee, sans-serif; color: var(--yellow); text-shadow: 3px 3px 0 var(--pink); text-align: center; }
+.s-word span { color: var(--ink); }
+.s-av { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font: 18px Bungee; color: #fff; border: 2px solid var(--paper); flex: none; }
+.s-bar { display: flex; justify-content: space-between; align-items: center; background: rgba(13,7,38,.9); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: 8px 12px; }
+.s-bar b { font: 20px Bungee; color: var(--yellow); }
+.s-bar small { display: block; font-size: 10px; color: var(--muted); }
+.polar { background: var(--paper); color: var(--dark); border-radius: 6px; padding: 10px 10px 14px; transform: rotate(-1.5deg); box-shadow: 0 16px 30px rgba(0,0,0,.5); }
+.polar .ph { border-radius: 3px; padding: 14px; min-height: 130px; color: var(--ink); display: grid; align-content: space-between;
+  background: radial-gradient(circle at 80% 15%, rgba(255,216,74,.35), transparent 45%), radial-gradient(circle at 10% 100%, rgba(255,61,127,.45), transparent 55%), linear-gradient(160deg, #2b1a6e, #0d0726); }
+.polar .tg { justify-self: start; font: 800 10px Archivo; padding: 3px 8px; border-radius: 99px; background: var(--yellow); color: var(--dark); }
+.polar .tg.red { background: var(--pink); color: #fff; }
+.polar .tx { font: 24px/1.05 Bungee; }
+.polar .hand { font: 16px "Permanent Marker"; text-align: center; margin-top: 8px; color: #3b2d6b; }
+.later { opacity: 0; animation: fadein .4s ease-out forwards; animation-delay: var(--d, 0s); }
+.pop { opacity: 0; animation: popin .45s cubic-bezier(.2,1.6,.4,1) forwards; animation-delay: var(--d, 0s); }
+
+/* écrans précis */
+.typing { display: inline-block; overflow: hidden; white-space: nowrap; width: 0; animation: type 1s steps(3) forwards; animation-delay: var(--d, 0s); vertical-align: bottom; }
+.s-input { border: 2px solid rgba(255,255,255,.2); border-radius: 10px; padding: 10px 12px; font-weight: 700; min-height: 44px; background: rgba(9,4,28,.6); }
+.s-avbig { width: 110px; height: 110px; border-radius: 50%; margin: 6px auto; border: 3px dashed var(--yellow); position: relative; overflow: hidden; }
+.s-avbig i { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #f2c9a0 0 22%, transparent 23%), radial-gradient(ellipse at 50% 100%, #ffd84a 0 42%, transparent 43%), linear-gradient(#7b5cff, #3a1f8a); }
+.s-map { position: relative; flex: 1; border-radius: 12px; overflow: hidden; border: 3px solid var(--paper);
+  background:
+    linear-gradient(90deg, transparent 47%, #fff 47% 53%, transparent 53%) 0 0 / 70px 70px,
+    linear-gradient(0deg, transparent 47%, #fff 47% 53%, transparent 53%) 0 0 / 90px 90px,
+    radial-gradient(ellipse at 50% 50%, #8fd08a 0 30%, transparent 31%),
+    #e9e3d6; }
+.s-map .lake { position: absolute; left: 30%; top: 30%; width: 30%; height: 18%; border-radius: 50%; background: #8ec7f0; }
+.s-map .zone { position: absolute; left: 50%; top: 50%; width: 170px; height: 170px; margin: -85px; border-radius: 50%; border: 4px dashed #e0a800; background: rgba(255,216,74,.22); transform: scale(0); animation: grow .8s ease-out forwards; animation-delay: var(--d, 0s); }
+.s-map .tap { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; background: rgba(255,61,127,.8); opacity: 0; animation: tap 1s ease-out forwards; animation-delay: var(--d, 0s); }
+.s-map .dot { position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--pink); border: 3px solid #111; opacity: 0; animation: fadein .3s forwards, pulse 1s infinite; animation-delay: var(--d, 0s); }
+.s-target { display: flex; align-items: center; gap: 12px; border-color: rgba(255,61,127,.6); }
+.s-ret { position: relative; width: 66px; height: 66px; display: grid; place-items: center; flex: none; }
+.s-ret svg { position: absolute; inset: 0; animation: spin 6s linear infinite; }
+.s-tname { font: 26px Bungee; }
+.s-alert { background: var(--pink); color: #fff; font-weight: 800; text-align: center; padding: 14px; border-radius: 14px; font-size: 17px; animation: pulse .8s infinite; box-shadow: 0 0 0 5px rgba(255,61,127,.3); }
+.s-radar { position: relative; aspect-ratio: 1; border-radius: 50%; border: 4px solid var(--pink); overflow: hidden; box-shadow: 0 0 40px rgba(255,61,127,.5);
+  background: radial-gradient(circle, transparent 0 32%, rgba(255,61,127,.25) 32.5% 33.5%, transparent 34% 65%, rgba(255,61,127,.25) 65.5% 66.5%, transparent 67%), #e9e3d6; }
+.s-radar .sweep { position: absolute; inset: 0; background: conic-gradient(rgba(255,61,127,.5), transparent 25%); animation: spin 2s linear infinite; }
+.s-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.s-tile { text-align: center; padding: 14px 4px; border-radius: 14px; background: rgba(31,18,74,.9); border: 1px solid rgba(255,255,255,.16); font-weight: 800; font-size: 13px; }
+.s-tile.hit { animation: press .5s ease-out forwards; animation-delay: var(--d, 0s); }
+.s-shield { text-align: center; padding: 10px; border-radius: 12px; background: rgba(123,92,255,.35); border: 1px solid var(--violet); font-weight: 800; }
+.s-list { display: grid; gap: 8px; }
+.s-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.07); font-weight: 700; }
+.s-row.me { background: var(--yellow); color: var(--dark); }
+.s-row .s-av { width: 30px; height: 30px; font-size: 12px; }
+.s-row b { margin-left: auto; font-family: Bungee; }
+.s-titles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.s-titles div { text-align: center; padding: 10px 6px; border-radius: 12px; background: rgba(31,18,74,.9); border: 1px solid rgba(255,255,255,.16); }
+.s-titles div:first-child { grid-column: 1 / -1; background: var(--yellow); color: var(--dark); }
+.s-titles small { display: block; font: 11px Bungee; color: var(--pink); }
+.s-titles div:first-child small { color: var(--dark); }
+.s-rule { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.07); font-size: 14px; font-weight: 600; }
+.s-rule i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #1f9d6b; display: grid; place-items: center; font-style: normal; color: #fff; font-weight: 800; }
+.confs i { position: absolute; top: -10px; width: 8px; height: 12px; border-radius: 2px; animation: fall 1.6s ease-in forwards; animation-delay: var(--d, 0s); opacity: 0; }
+
+/* Personnages et effets dans le parc */
+.actor .bob.walk { animation: bob .32s ease-in-out infinite; }
+.actor text { font: 800 17px Archivo, sans-serif; fill: #fff; paint-order: stroke; stroke: #140b33; stroke-width: 5px; text-anchor: middle; }
+.white { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 30; }
+
+/* Barre de contrôle */
+.controls { display: flex; align-items: center; gap: 14px; padding: 12px 18px; background: #0d0726; border-top: 1px solid rgba(255,255,255,.12); flex-wrap: wrap; }
+.controls button { font: 800 15px Archivo; min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 0; cursor: pointer; background: var(--yellow); color: var(--dark); }
+.controls button.alt { background: rgba(255,255,255,.1); color: var(--ink); }
+.controls button:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+.progress { flex: 1; min-width: 200px; display: flex; gap: 4px; height: 44px; align-items: center; }
+.progress button { flex: 1; min-width: 0; height: 10px; min-height: 10px; padding: 0; border-radius: 6px; background: rgba(255,255,255,.15); position: relative; overflow: hidden; }
+.progress button i { position: absolute; inset: 0; width: 0; background: var(--pink); }
+.progress button.done i { width: 100%; background: var(--yellow); }
+.time { font: 14px Bungee; color: var(--muted); min-width: 92px; text-align: right; }
+.big-play { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(7,3,26,.55); cursor: pointer; border: 0; color: inherit; font: inherit; width: 100%; }
+.big-play span { display: grid; place-items: center; gap: 10px; }
+.big-play b { width: 110px; height: 110px; border-radius: 50%; background: var(--yellow); color: var(--dark); display: grid; place-items: center; font: 44px Bungee; box-shadow: 0 0 0 12px rgba(255,216,74,.25); }
+.big-play em { font: 800 20px Archivo; font-style: normal; }
+.big-play[hidden] { display: none; }
+
+@keyframes capin { from { opacity: 0; transform: translateY(14px); } }
+@keyframes fadein { to { opacity: 1; } }
+@keyframes popin { 0% { opacity: 0; transform: scale(.5) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-1.5deg); } }
+@keyframes type { to { width: 3.2ch; } }
+@keyframes grow { to { transform: scale(1); } }
+@keyframes tap { 0% { opacity: 1; transform: scale(.3); } 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { transform: scale(1.08); } }
+@keyframes shake { 25% { transform: translateX(-6px) rotate(-1deg); } 75% { transform: translateX(6px) rotate(1deg); } }
+@keyframes press { 30% { transform: scale(.9); } 100% { background: var(--violet); color: #fff; } }
+@keyframes fall { 0% { opacity: 1; } 100% { opacity: 1; transform: translate(var(--dx), 640px) rotate(540deg); } }
+@keyframes bob { 50% { transform: translateY(-5px); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="viewport">
+    <div class="stage" id="stage">
+      <div class="field">
+        <svg viewBox="0 0 880 720" id="svg">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1468"/><stop offset="1" stop-color="#ff8fb6"/></linearGradient>
+            <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fae6a"/><stop offset="1" stop-color="#1f7a4a"/></linearGradient>
+            <radialGradient id="flashG"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+          </defs>
+
+          <!-- Parc -->
+          <g id="park">
+            <rect width="880" height="330" fill="url(#sky)"/>
+            <circle cx="690" cy="110" r="44" fill="#fff1c2"/>
+            <g fill="#3a1f7a" opacity=".85">
+              <rect x="0" y="210" width="70" height="120"/><rect x="60" y="170" width="50" height="160"/><rect x="110" y="230" width="80" height="100"/>
+              <rect x="560" y="190" width="60" height="140"/><rect x="620" y="230" width="90" height="100"/><rect x="760" y="180" width="120" height="150"/>
+            </g>
+            <rect y="320" width="880" height="400" fill="url(#grass)"/>
+            <path d="M-20 640 C 200 520, 360 600, 470 520 S 760 430, 900 470 L 900 520 C 760 490, 640 560, 500 590 S 220 610, -20 700 Z" fill="#e8d7a8"/>
+            <!-- arbres -->
+            <g><rect x="112" y="300" width="16" height="70" fill="#5b3a22"/><circle cx="120" cy="285" r="52" fill="#2d8c55"/><circle cx="92" cy="300" r="34" fill="#36a062"/></g>
+            <g><rect x="742" y="310" width="16" height="70" fill="#5b3a22"/><circle cx="750" cy="292" r="50" fill="#2d8c55"/></g>
+            <!-- fontaine -->
+            <ellipse cx="300" cy="455" rx="70" ry="20" fill="#9fd3f5" stroke="#d9d2c0" stroke-width="8"/>
+            <rect x="294" y="410" width="12" height="44" fill="#d9d2c0"/><path d="M300 410 q-20 -30 -36 0 M300 410 q20 -30 36 0" stroke="#bfe6ff" stroke-width="4" fill="none"/>
+            <!-- banc -->
+            <g><rect x="580" y="470" width="100" height="10" rx="3" fill="#8a5a33"/><rect x="580" y="452" width="100" height="8" rx="3" fill="#8a5a33"/><rect x="588" y="480" width="6" height="20" fill="#3b2a1a"/><rect x="666" y="480" width="6" height="20" fill="#3b2a1a"/></g>
+            <!-- vélo rouge -->
+            <g id="bike" transform="translate(745 560)">
+              <circle cx="-26" cy="0" r="20" fill="none" stroke="#e5322d" stroke-width="6"/><circle cx="30" cy="0" r="20" fill="none" stroke="#e5322d" stroke-width="6"/>
+              <path d="M-26 0 L0 -28 L30 0 M0 -28 L-6 -40 M-14 -40 h18 M0 -28 L14 -34 L22 -34" stroke="#e5322d" stroke-width="6" fill="none" stroke-linecap="round"/>
+            </g>
+            <!-- grand arbre pour se cacher -->
+            <g id="hideTree"><rect x="482" y="330" width="22" height="110" fill="#5b3a22"/><circle cx="493" cy="320" r="62" fill="#267a4a"/><circle cx="458" cy="345" r="40" fill="#2d8c55"/><circle cx="530" cy="345" r="40" fill="#2d8c55"/></g>
+            <!-- zone -->
+            <circle id="zoneC" cx="440" cy="500" r="0" fill="rgba(255,216,74,.16)" stroke="#ffd84a" stroke-width="5" stroke-dasharray="16 12"/>
+          </g>
+
+          <!-- Rue (sécurité) -->
+          <g id="street" style="display:none">
+            <rect width="880" height="720" fill="#2b2250"/>
+            <g fill="#3a2f6e"><rect x="0" y="80" width="200" height="300"/><rect x="220" y="40" width="160" height="340"/><rect x="620" y="60" width="260" height="320"/></g>
+            <g fill="#ffd84a" opacity=".5"><rect x="30" y="120" width="30" height="40"/><rect x="100" y="200" width="30" height="40"/><rect x="250" y="90" width="30" height="40"/><rect x="320" y="180" width="30" height="40"/><rect x="660" y="120" width="30" height="40"/><rect x="780" y="210" width="30" height="40"/></g>
+            <rect y="380" width="880" height="60" fill="#8f88a8"/>
+            <rect y="440" width="880" height="170" fill="#1d1838"/>
+            <g fill="#fff"><rect x="400" y="450" width="80" height="18"/><rect x="400" y="482" width="80" height="18"/><rect x="400" y="514" width="80" height="18"/><rect x="400" y="546" width="80" height="18"/><rect x="400" y="578" width="80" height="18"/></g>
+            <rect y="610" width="880" height="110" fill="#8f88a8"/>
+            <g transform="translate(540 250)"><rect x="-5" y="0" width="10" height="140" fill="#222"/><rect x="-26" y="-80" width="52" height="96" rx="8" fill="#111"/>
+              <circle id="redMan" cx="0" cy="-56" r="16" fill="#ff3b3b"/><circle id="greenMan" cx="0" cy="-12" r="16" fill="#2b3a2b"/></g>
+          </g>
+
+          <g id="actors"></g>
+          <g id="bush" style="display:none"><ellipse cx="500" cy="420" rx="80" ry="58" fill="#2d8c55"/><circle cx="450" cy="420" r="40" fill="#36a062"/><circle cx="555" cy="425" r="38" fill="#267a4a"/><circle cx="505" cy="390" r="36" fill="#36a062"/></g>
+          <g id="fx"></g>
+        </svg>
+      </div>
+
+      <div class="chapter"><img src="logo.svg" alt=""><span id="chap">Snapshot</span></div>
+      <div class="caption"><p id="cap"></p></div>
+
+      <div class="phone" id="phone">
+        <!-- logo -->
+        <div class="scr" data-s="logo" style="justify-content:center;align-items:center;text-align:center">
+          <img src="logo.svg" alt="" style="width:150px" class="pop">
+          <div class="s-word later" style="--d:.4s">SNAP<span>SHOT</span></div>
+          <div class="later" style="--d:.8s;font:18px 'Permanent Marker';color:var(--pink)">La chasse photo grandeur nature</div>
+        </div>
+        <!-- profil -->
+        <div class="scr" data-s="profile">
+          <h3>Crée ton profil</h3>
+          <div class="s-card" style="text-align:center">
+            <div class="s-avbig"><i class="later" style="--d:1.6s"></i></div>
+            <div class="s-muted">Ton selfie</div>
+          </div>
+          <div class="s-muted">Ton prénom</div>
+          <div class="s-input"><span class="typing" style="--d:2.4s">Léa</span></div>
+          <div class="s-btn later" style="--d:3.6s">Créer mon profil</div>
+        </div>
+        <!-- zone -->
+        <div class="scr" data-s="zone">
+          <div class="s-input" style="font-size:13px">Parc du Centre</div>
+          <div class="s-map"><span class="lake"></span><span class="tap" style="--d:1.3s"></span><span class="zone" style="--d:1.6s"></span></div>
+          <div class="s-muted">Taille de la zone : <b style="color:var(--yellow)">500 m</b></div>
+          <div class="s-btn later" style="--d:2.8s">Valider la zone</div>
+        </div>
+        <!-- cible -->
+        <div class="scr" data-s="target">
+          <div class="s-bar"><div><small>Temps</small><b>44:58</b></div><div style="text-align:right"><small>Mes points</small><b>0</b></div></div>
+          <div class="polar"><div class="ph"><span class="tg">Défi</span><span class="tx" style="font-size:18px">Le premier défi arrive…</span></div></div>
+          <div class="s-card s-target pop" style="--d:.8s">
+            <div class="s-ret"><div class="s-av" style="background:#2b7bff">M</div>
+              <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="#ff3d7f" stroke-width="2.5"/><path d="M24 0v9M24 39v9M0 24h9M39 24h9" stroke="#ff3d7f" stroke-width="3" stroke-linecap="round"/></svg></div>
+            <div><div class="s-muted">Ta cible</div><div class="s-tname">MAX</div></div>
+          </div>
+          <div class="s-btn red later" style="--d:1.6s">Contracter</div>
+        </div>
+        <!-- défi -->
+        <div class="scr" data-s="defi">
+          <div class="s-bar"><div><small>Temps</small><b>41:12</b></div><div style="text-align:right"><small>Mes points</small><b class="later" style="--d:5.4s;position:absolute;right:28px;color:#5dffb0">3</b><b>&nbsp;</b></div></div>
+          <div class="polar pop" style="--d:.2s"><div class="ph"><span class="tg">Défi photo</span><span class="tx">Un truc rouge</span></div><div class="hand">Encore 4:12</div></div>
+          <div class="s-btn later" style="--d:1s">Prendre la photo</div>
+          <div class="s-card later" style="--d:4.2s;text-align:center;font-weight:800">Les autres valident ta photo…</div>
+          <div class="s-card pop" style="--d:5.2s;text-align:center;background:var(--yellow);color:var(--dark);font:20px Bungee">+3 points et un bonus !</div>
+          <div class="confs"><i style="left:10%;background:#ffd84a;--dx:20px;--d:5.2s"></i><i style="left:30%;background:#ff3d7f;--dx:-30px;--d:5.3s"></i><i style="left:50%;background:#7b5cff;--dx:10px;--d:5.25s"></i><i style="left:70%;background:#5dffb0;--dx:-10px;--d:5.35s"></i><i style="left:88%;background:#fff;--dx:-40px;--d:5.2s"></i><i style="left:20%;background:#5dffb0;--dx:40px;--d:5.45s"></i><i style="left:60%;background:#ffd84a;--dx:-20px;--d:5.5s"></i></div>
+        </div>
+        <!-- killcam -->
+        <div class="scr" data-s="killcam">
+          <div class="s-bar"><div><small>Temps</small><b>37:40</b></div><div style="text-align:right"><small>Mes points</small><b>9</b></div></div>
+          <div class="s-card s-target"><div class="s-ret"><div class="s-av" style="background:#2b7bff">M</div><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="none" stroke="#ff3d7f" stroke-width="2.5"/></svg></div><div><div class="s-muted">Ta cible (vue de Tom)</div><div class="s-tname">MAX</div></div></div>
+          <div class="polar pop" style="--d:6.1s;transform:rotate(2deg)">
+            <div class="ph" style="min-height:150px;background:linear-gradient(#3fae6a,#1f7a4a)">
+              <span class="tg red">Killcam</span>
+              <svg viewBox="0 0 120 80" style="width:100%;height:90px"><rect x="48" y="30" width="26" height="40" rx="10" fill="#2b7bff"/><circle cx="61" cy="20" r="12" fill="#f2c9a0"/><path d="M49 16 q12 -14 24 0 v-4 q-12 -10 -24 0z" fill="#3b2a1a"/></svg>
+            </div>
+            <div class="hand" style="font-size:19px;color:var(--dark)">Tom a contracté Max</div>
+            <div style="text-align:center;font-size:13px;color:#3b2d6b">+6 points pour Tom</div>
+          </div>
+        </div>
+        <!-- alerte -->
+        <div class="scr" data-s="alert">
+          <div class="s-alert later" style="--d:1.4s">Ton chasseur est à moins de 30 m !</div>
+          <div class="s-bar"><div><small>Temps</small><b>31:05</b></div><div style="text-align:right"><small>Mes points</small><b>3</b></div></div>
+          <div class="polar"><div class="ph"><span class="tg">Défi photo</span><span class="tx">Un banc</span></div></div>
+          <div class="s-card s-target"><div class="s-ret"><div class="s-av" style="background:#2b9d5c">N</div></div><div><div class="s-muted">Ta cible</div><div class="s-tname">NORA</div></div></div>
+        </div>
+        <!-- contre-attaque -->
+        <div class="scr" data-s="counter">
+          <div class="s-card">
+            <div style="font-weight:800;margin-bottom:8px">Contre-attaque : qui est ton chasseur ?</div>
+            <div class="s-list">
+              <div class="s-row"><span class="s-av" style="background:#2b7bff">M</span>Max</div>
+              <div class="s-row later" style="--d:1.2s;background:var(--pink);color:#fff"><span class="s-av" style="background:#ff3d7f">T</span>Tom</div>
+              <div class="s-row"><span class="s-av" style="background:#2b9d5c">N</span>Nora</div>
+            </div>
+          </div>
+          <div class="polar pop" style="--d:4.6s;transform:rotate(-2deg)">
+            <div class="ph" style="min-height:120px"><span class="tg red">Contre-attaque !</span><span class="tx" style="font-size:18px">Tom était son chasseur</span></div>
+            <div class="hand" style="color:var(--dark)">+5 points pour Léa</div>
+          </div>
+        </div>
+        <!-- scan -->
+        <div class="scr" data-s="scan" style="justify-content:center">
+          <div style="display:flex;align-items:center;gap:10px"><span class="polar" style="padding:3px 10px;transform:none;background:var(--pink);color:#fff;font-weight:800;font-size:12px">Scan</span><b>3 joueurs repérés</b></div>
+          <div class="s-radar"><div class="sweep"></div>
+            <span class="s-map" style="position:absolute;inset:0;background:none;border:0"><span class="dot" style="left:30%;top:40%;--d:.6s"></span><span class="dot" style="left:66%;top:30%;--d:.8s"></span><span class="dot" style="left:55%;top:72%;--d:1s"></span></span>
+          </div>
+          <div class="s-muted" style="text-align:center">Points roses = les autres joueurs. Mais qui est qui ?</div>
+        </div>
+        <!-- bonus -->
+        <div class="scr" data-s="bonus">
+          <div class="s-bar"><div><small>Temps</small><b>18:44</b></div><div style="text-align:right"><small>Mes points</small><b>11</b></div></div>
+          <h3>Tes bonus</h3>
+          <div class="s-tiles"><div class="s-tile">Radar</div><div class="s-tile hit" style="--d:1s">Bouclier</div><div class="s-tile">Contre-attaque</div></div>
+          <div class="s-shield later" style="--d:1.4s">Bouclier actif : 2:59</div>
+          <div class="s-card later" style="--d:3.4s;text-align:center;font-weight:800">Tom a essayé : contrat bloqué !</div>
+        </div>
+        <!-- fin -->
+        <div class="scr" data-s="end">
+          <h3 style="text-align:center">Fin de la partie</h3>
+          <div class="s-titles">
+            <div class="pop" style="--d:.3s"><small>Le Champion</small><b>Léa</b></div>
+            <div class="pop" style="--d:.7s"><small>Le Fantôme</small><b>Nora</b></div>
+            <div class="pop" style="--d:1s"><small>Tueur à gages</small><b>Tom</b></div>
+          </div>
+          <div class="s-list later" style="--d:1.4s">
+            <div class="s-row me"><span class="s-av" style="background:#e0a800">L</span>Léa<b>21</b></div>
+            <div class="s-row"><span class="s-av" style="background:#ff3d7f">T</span>Tom<b>17</b></div>
+            <div class="s-row"><span class="s-av" style="background:#2b9d5c">N</span>Nora<b>12</b></div>
+            <div class="s-row"><span class="s-av" style="background:#2b7bff">M</span>Max<b>4</b></div>
+          </div>
+        </div>
+        <!-- sécurité -->
+        <div class="scr" data-s="safety">
+          <h3>Règles de sécurité</h3>
+          <div class="s-rule later" style="--d:.3s"><i>✓</i>Ne cours jamais sur la route.</div>
+          <div class="s-rule later" style="--d:.9s"><i>✓</i>Traverse au passage piéton, feu vert seulement.</div>
+          <div class="s-rule later" style="--d:1.5s"><i>✓</i>Arrête-toi avant de regarder ton téléphone.</div>
+          <div class="s-rule later" style="--d:2.1s"><i>✓</i>Reste dans la zone, respecte les passants.</div>
+          <div class="s-btn later" style="--d:2.8s">J'accepte et je continue</div>
+        </div>
+      </div>
+      <div class="white" id="white"></div>
+      <button class="big-play" id="bigPlay"><span><b>▶</b><em>Regarder la vidéo (1 min 30)</em></span></button>
+    </div>
+  </div>
+  <div class="controls">
+    <button id="play">Lecture</button>
+    <button id="restart" class="alt">Recommencer</button>
+    <button id="voice" class="alt">Voix : oui</button>
+    <div class="progress" id="progress"></div>
+    <span class="time" id="time">0:00</span>
+  </div>
+</div>
+
+<script>
+{
+  const $ = s => document.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+
+  // ---------- Personnages ----------
+  const CAST = {
+    lea: { name: 'Léa', color: '#ffd84a', hair: '#3b2a1a', skin: '#f2c9a0', long: true },
+    max: { name: 'Max', color: '#2b7bff', hair: '#3b2a1a', skin: '#d9a77c' },
+    tom: { name: 'Tom', color: '#ff3d7f', hair: '#111', skin: '#8d5a3b' },
+    nora: { name: 'Nora', color: '#2b9d5c', hair: '#c0392b', skin: '#f5d0b5', long: true }
+  };
+  const actors = {};
+  for (const id in CAST) {
+    const c = CAST[id];
+    const g = svgEl('g', { class: 'actor' }, $('#actors'));
+    const flip = svgEl('g', { class: 'flip' }, g);
+    const bob = svgEl('g', { class: 'bob' }, flip);
+    bob.innerHTML = `
+      <ellipse cx="0" cy="2" rx="22" ry="6" fill="rgba(0,0,0,.25)"/>
+      <rect x="-12" y="-38" width="9" height="38" rx="4" fill="#2a1f4f"/>
+      <rect x="3" y="-38" width="9" height="38" rx="4" fill="#2a1f4f"/>
+      ${c.long ? `<rect x="-17" y="-110" width="34" height="44" rx="14" fill="${c.hair}"/>` : ''}
+      <rect x="-19" y="-88" width="38" height="56" rx="15" fill="${c.color}"/>
+      <circle cx="0" cy="-104" r="17" fill="${c.skin}"/>
+      <path d="M-17 -106 q17 -22 34 0 v-6 q-17 -16 -34 0z" fill="${c.hair}"/>
+      <circle cx="7" cy="-105" r="2.4" fill="#140b33"/>
+      <g class="arm" style="transform-origin: 10px -78px; transform-box: view-box">
+        <rect x="8" y="-82" width="30" height="9" rx="4.5" fill="${c.color}"/>
+        <rect x="34" y="-90" width="11" height="20" rx="3" fill="#111" stroke="#444" stroke-width="1.5"/>
+      </g>`;
+    const label = svgEl('text', { y: -132 }, g);
+    label.textContent = c.name;
+    actors[id] = { g, flip, bob, arm: bob.querySelector('.arm'), label, x: 0, y: 0, dir: 1 };
+  }
+  function setPos(a, x, y) { a.x = x; a.y = y; a.g.style.transform = `translate(${x}px, ${y}px)`; }
+  function setDir(a, d) { a.dir = d; a.flip.style.transform = `scale(${d}, 1)`; }
+
+  // ---------- Horloge de la vidéo ----------
+  let anims = [], events = [], sceneIdx = 0, sceneT = 0, playing = false, lastTs = 0, voiceOn = true;
+  function track(a) { anims.push(a); if (!playing) a.pause(); return a; }
+  function at(t, fn) { events.push({ t, fn, done: false }); }
+  function animate(el, frames, dur, delay = 0, easing = 'ease-in-out') {
+    return track(el.animate(frames, { duration: dur * 1000, delay: delay * 1000, fill: 'forwards', easing }));
+  }
+
+  // marcher d'un point à un autre
+  function walk(id, x, y, dur, delay = 0) {
+    const a = actors[id];
+    at(delay, () => {
+      const fx = a.x, fy = a.y;
+      if (x !== fx) setDir(a, x > fx ? 1 : -1);
+      a.bob.classList.add('walk');
+      animate(a.g, [{ transform: `translate(${fx}px, ${fy}px)` }, { transform: `translate(${x}px, ${y}px)` }], dur, 0, 'linear');
+      a.x = x; a.y = y;
+      at(sceneT + dur, () => a.bob.classList.remove('walk'));
+    });
+  }
+  function raise(id, delay, hold = 1.2) {
+    const a = actors[id];
+    at(delay, () => animate(a.arm, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-35deg)', offset: .25 }, { transform: 'rotate(-35deg)', offset: .8 }, { transform: 'rotate(0deg)' }], hold));
+  }
+  function flash(id, delay) {
+    const a = actors[id];
+    at(delay, () => {
+      const px = a.x + 40 * a.dir, py = a.y - 82;
+      const c = svgEl('circle', { cx: px, cy: py, r: 60, fill: 'url(#flashG)' }, $('#fx'));
+      animate(c, [{ opacity: 1, transform: 'scale(.2)' }, { opacity: 0, transform: 'scale(1.6)' }], .6);
+      c.style.transformOrigin = `${px}px ${py}px`;
+      animate($('#white'), [{ opacity: .55 }, { opacity: 0 }], .4);
+    });
+  }
+  function bubble(id, text, delay, dur = 1.6, color = '#fff') {
+    const a = actors[id];
+    at(delay, () => {
+      const g = svgEl('g', {}, $('#fx'));
+      const w = Math.max(44, text.length * 12 + 26);
+      svgEl('rect', { x: a.x - w / 2, y: a.y - 196, width: w, height: 40, rx: 14, fill: color, stroke: '#140b33', 'stroke-width': 3 }, g);
+      svgEl('path', { d: `M${a.x - 8} ${a.y - 157} l8 12 l8 -12z`, fill: color, stroke: '#140b33', 'stroke-width': 3 }, g);
+      const t = svgEl('text', { x: a.x, y: a.y - 169, 'text-anchor': 'middle', style: 'font:800 20px Archivo;fill:#140b33' }, g);
+      t.textContent = text;
+      animate(g, [{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { opacity: 0 }], dur);
+    });
+  }
+  function floatText(id, text, delay, color = '#5dffb0') {
+    const a = actors[id];
+    at(delay, () => {
+      const t = svgEl('text', { x: a.x, y: a.y - 150, 'text-anchor': 'middle', style: `font:30px Bungee;fill:${color};paint-order:stroke;stroke:#140b33;stroke-width:6px` }, $('#fx'));
+      t.textContent = text;
+      animate(t, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(-10px)', offset: .2 }, { opacity: 0, transform: 'translateY(-60px)' }], 1.8);
+    });
+  }
+  function ring(id, delay, dur, color = '#ff3d7f') {
+    const a = actors[id];
+    at(delay, () => {
+      const c = svgEl('circle', { cx: a.x, cy: a.y - 50, r: 70, fill: 'none', stroke: color, 'stroke-width': 6 }, $('#fx'));
+      c.style.transformOrigin = `${a.x}px ${a.y - 50}px`;
+      animate(c, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)', offset: .15 }, { opacity: 1, transform: 'scale(1.1)', offset: .5 }, { opacity: 1, transform: 'scale(1)', offset: .85 }, { opacity: 0, transform: 'scale(1)' }], dur);
+    });
+  }
+  function hideAll() { for (const id in actors) actors[id].g.style.display = 'none'; }
+  function cast(list) { hideAll(); for (const [id, x, y, d = 1] of list) { const a = actors[id]; a.g.style.display = ''; setPos(a, x, y); setDir(a, d); } }
+  function phone(s) {
+    document.querySelectorAll('.scr').forEach(e => e.classList.remove('show'));
+    const el = document.querySelector(`.scr[data-s="${s}"]`);
+    void el.offsetWidth;
+    el.classList.add('show');
+    el.getAnimations({ subtree: true }).forEach(a => { a.currentTime = 0; if (!playing) a.pause(); });
+  }
+  function place(which) {
+    $('#park').style.display = which === 'park' ? '' : 'none';
+    $('#street').style.display = which === 'street' ? '' : 'none';
+  }
+
+  // ---------- Les scènes ----------
+  const SCENES = [
+    { t: 'Snapshot', d: 6, cap: 'Voici <b>Snapshot</b> : la chasse photo grandeur nature, dans la vraie rue.',
+      say: 'Voici Snapshot : la chasse photo grandeur nature, dans la vraie rue.',
+      run() { place('park'); phone('logo');
+        cast([['lea', -60, 600], ['max', 940, 610, -1], ['tom', -60, 520], ['nora', 940, 530, -1]]);
+        walk('lea', 300, 600, 2.2); walk('max', 560, 610, 2.2); walk('tom', 220, 540, 2.4, .3); walk('nora', 640, 540, 2.4, .3);
+        bubble('lea', 'On joue ?', 2.8, 2.4); } },
+    { t: 'Ton profil', d: 7, cap: 'Chacun accepte les <b>règles de sécurité</b>, puis crée son profil : un selfie et son <b>vrai prénom</b>.',
+      say: 'Chacun accepte les règles de sécurité, puis crée son profil : un selfie et son vrai prénom.',
+      run() { place('park'); phone('profile'); cast([['lea', 420, 600]]);
+        at(0, () => setDir(actors.lea, -1)); raise('lea', .9, 1.6); flash('lea', 1.5); bubble('lea', 'Cheese !', 1.2, 1.4); } },
+    { t: 'La zone', d: 7, cap: 'Le créateur cherche un lieu et <b>touche la carte</b> pour placer la zone de jeu.',
+      say: 'Le créateur cherche un lieu, et touche la carte pour placer la zone de jeu.',
+      run() { place('park'); phone('zone'); cast([['lea', 260, 610], ['max', 380, 630], ['tom', 520, 620, -1], ['nora', 640, 600, -1]]);
+        at(1.6, () => animate($('#zoneC'), [{ r: 0 }, { r: 330 }], 1.2, 0, 'ease-out'));
+        bubble('max', 'On reste là-dedans !', 3, 2.4); } },
+    { t: 'Ta cible', d: 7, cap: 'Chaque joueur reçoit une <b>cible secrète</b>. Léa doit prendre Max en photo… sans qu\'il la voie.',
+      say: "Chaque joueur reçoit une cible secrète. Léa doit prendre Max en photo, sans qu'il la voie.",
+      run() { place('park'); phone('target'); cast([['lea', 200, 620], ['max', 640, 600, -1]]);
+        ring('max', 1, 5.5); bubble('lea', 'Ma cible : Max', 1.4, 3); } },
+    { t: 'Défi photo', d: 8, cap: 'Un défi tombe : <b>« un truc rouge »</b>. Le premier qui envoie la photo gagne des points.',
+      say: 'Un défi tombe : un truc rouge. Le premier qui envoie la photo gagne des points.',
+      run() { place('park'); phone('defi'); cast([['lea', 250, 610], ['nora', 330, 560]]);
+        walk('lea', 640, 600, 2.4, .8); walk('nora', 600, 540, 2.8, .8);
+        raise('lea', 3.4); flash('lea', 3.7); floatText('lea', '+3', 5.2); bubble('nora', 'Trop tard !', 4.4, 1.8); } },
+    { t: 'Le contrat', d: 9, cap: 'Attention : <b>quelqu\'un te chasse</b>. Tom se cache derrière un buisson… et photographie Max en douce.',
+      say: "Attention : quelqu'un te chasse. Tom se cache derrière un buisson, et photographie Max en douce.",
+      run() { place('park'); phone('killcam'); cast([['max', 860, 620, -1], ['tom', 500, 450, -1]]);
+        $('#bush').style.display = '';
+        walk('max', 360, 620, 4, .3); walk('tom', 610, 480, .8, 4.4);
+        at(5.3, () => setDir(actors.tom, -1)); raise('tom', 5.3, 1.4); flash('tom', 5.8);
+        at(6.4, () => setDir(actors.max, 1)); bubble('max', 'Quoi ?!', 6.4, 2); floatText('tom', '+6', 6.6); } },
+    { t: 'Alerte', d: 7, cap: 'Ton téléphone <b>vibre</b> quand ton chasseur est à moins de 30 mètres.',
+      say: 'Ton téléphone vibre quand ton chasseur est à moins de trente mètres.',
+      run() { place('park'); phone('alert'); cast([['lea', 360, 620], ['tom', 40, 600]]);
+        walk('lea', 520, 620, 3, 0); walk('tom', 300, 610, 3.2, .2);
+        at(1.4, () => { $('#phone').classList.remove('shake'); void $('#phone').offsetWidth; $('#phone').classList.add('shake'); });
+        bubble('lea', 'Bzz… il est tout près !', 1.8, 2.6); } },
+    { t: 'Contre-attaque', d: 8, cap: 'Léa se retourne et <b>photographie son chasseur en premier</b> : c\'est elle qui gagne les points !',
+      say: "Léa se retourne et photographie son chasseur en premier : c'est elle qui gagne les points !",
+      run() { place('park'); phone('counter'); cast([['lea', 520, 620], ['tom', 320, 612]]);
+        at(1, () => setDir(actors.lea, -1)); raise('lea', 3.6, 1.4); flash('lea', 4.2);
+        bubble('tom', 'Grillé…', 4.8, 2); floatText('lea', '+5', 4.6); } },
+    { t: 'Le scan', d: 8, cap: 'Toutes les <b>3 minutes</b>, tout le monde apparaît sur la carte pendant 10 secondes… sans les noms.',
+      say: 'Toutes les trois minutes, tout le monde apparaît sur la carte pendant dix secondes, sans les noms.',
+      run() { place('park'); phone('scan'); cast([['lea', 200, 620], ['max', 420, 560], ['tom', 620, 630, -1], ['nora', 760, 560, -1]]);
+        for (const id of ['max', 'tom', 'nora']) ring(id, .6, 6.5);
+        at(.6, () => { for (const id of ['max', 'tom', 'nora']) actors[id].label.style.opacity = 0; });
+        bubble('lea', 'Qui est qui ?', 2.5, 2.8); } },
+    { t: 'Les bonus', d: 7, cap: 'Les bonus : le <b>Radar</b> montre ta cible, le <b>Bouclier</b> te rend intouchable 3 minutes.',
+      say: 'Les bonus : le Radar montre ta cible, le Bouclier te rend intouchable trois minutes.',
+      run() { place('park'); phone('bonus'); cast([['nora', 420, 610], ['tom', 640, 610, -1]]);
+        ring('nora', 1.2, 5.4, '#7b5cff'); raise('tom', 2.6, 1.2); flash('tom', 3);
+        bubble('tom', 'Bloqué ?!', 3.5, 2); bubble('nora', 'Bouclier !', 1.4, 1.8, '#d8ceff'); } },
+    { t: 'La fin', d: 7, cap: 'À la fin : <b>classement, titres</b> et la galerie de toutes les photos de la partie.',
+      say: 'À la fin : classement, titres, et la galerie de toutes les photos de la partie.',
+      run() { place('park'); phone('end'); cast([['lea', 300, 610], ['max', 380, 630], ['tom', 480, 620, -1], ['nora', 570, 610, -1]]);
+        for (const [id, d] of [['lea', .4], ['nora', .6], ['tom', .8], ['max', 1]]) {
+          at(d, () => animate(actors[id].bob, [{ transform: 'translateY(0)' }, { transform: 'translateY(-40px)' }, { transform: 'translateY(0)' }], .6, 0, 'ease-out'));
+          at(d + 1.2, () => animate(actors[id].bob, [{ transform: 'translateY(0)' }, { transform: 'translateY(-30px)' }, { transform: 'translateY(0)' }], .6, 0, 'ease-out'));
+        }
+        bubble('lea', 'Championne !', 1.5, 3); } },
+    { t: 'Sécurité', d: 8, cap: 'Et surtout : <b>on ne court jamais sur la route</b>, et on traverse au passage piéton, <b>au feu vert</b>.',
+      say: 'Et surtout : on ne court jamais sur la route, et on traverse au passage piéton, au feu vert.',
+      run() { place('street'); phone('safety'); cast([['lea', 440, 430]]);
+        $('#redMan').setAttribute('fill', '#ff3b3b'); $('#greenMan').setAttribute('fill', '#2b3a2b');
+        bubble('lea', 'J\'attends le vert', .6, 2.6);
+        at(3.4, () => { $('#redMan').setAttribute('fill', '#3a1c1c'); $('#greenMan').setAttribute('fill', '#3cff6a'); });
+        walk('lea', 440, 600, 2.6, 3.8); } },
+    { t: 'À toi de jouer', d: 6, cap: 'Prêt ? Crée ta partie, envoie le code à tes potes… et <b>que la chasse commence !</b>',
+      say: 'Prêt ? Crée ta partie, envoie le code à tes potes, et que la chasse commence !',
+      run() { place('park'); phone('logo'); cast([['lea', 250, 610], ['max', 370, 630], ['tom', 500, 620, -1], ['nora', 620, 600, -1]]);
+        raise('lea', .5, 2); raise('tom', .7, 2); raise('nora', .9, 2); raise('max', 1.1, 2);
+        flash('lea', 1); flash('tom', 1.3); flash('nora', 1.6); flash('max', 1.9); } }
+  ];
+  const TOTAL = SCENES.reduce((s, x) => s + x.d, 0);
+
+  // ---------- Lecture ----------
+  $('#progress').innerHTML = SCENES.map((s, i) => `<button aria-label="Scène ${i + 1} : ${s.t}" title="${s.t}"><i></i></button>`).join('');
+  const bars = [...$('#progress').children];
+  bars.forEach((b, i) => b.addEventListener('click', () => { startScene(i); if (!playing) setPlaying(true); }));
+
+  function speak(text) {
+    try {
+      speechSynthesis.cancel();
+      if (!voiceOn) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'fr-FR'; u.rate = 1.05;
+      const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('fr'));
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch {}
+  }
+  function startScene(i) {
+    anims.forEach(a => a.cancel()); anims = []; events = [];
+    $('#fx').innerHTML = '';
+    $('#zoneC').setAttribute('r', 0);
+    $('#bush').style.display = 'none';
+    $('#phone').classList.remove('shake');
+    for (const id in actors) { actors[id].label.style.opacity = 1; actors[id].bob.classList.remove('walk'); }
+    sceneIdx = i; sceneT = 0;
+    const s = SCENES[i];
+    $('#chap').textContent = s.t;
+    const cap = $('#cap'); cap.innerHTML = s.cap; cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in');
+    s.run();
+    if (playing) speak(s.say);
+    paintBars();
+  }
+  function paintBars() {
+    bars.forEach((b, i) => {
+      b.classList.toggle('done', i < sceneIdx);
+      b.firstChild.style.width = i === sceneIdx ? Math.min(100, sceneT / SCENES[i].d * 100) + '%' : '';
+    });
+    const el = SCENES.slice(0, sceneIdx).reduce((s, x) => s + x.d, 0) + sceneT;
+    const f = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+    $('#time').textContent = `${f(el)} / ${f(TOTAL)}`;
+  }
+  function setPlaying(p) {
+    playing = p;
+    $('#play').textContent = p ? 'Pause' : 'Lecture';
+    $('#bigPlay').hidden = p;
+    const all = document.getAnimations();
+    if (p) {
+      all.forEach(a => { if (a.playState === 'paused') a.play(); });
+      try { speechSynthesis.paused ? speechSynthesis.resume() : (sceneT < .2 && speak(SCENES[sceneIdx].say)); } catch {}
+    } else {
+      all.forEach(a => { if (a.playState === 'running') a.pause(); });
+      try { speechSynthesis.pause(); } catch {}
+    }
+  }
+  function loop(ts) {
+    const dt = Math.min(.1, (ts - lastTs) / 1000); lastTs = ts;
+    if (playing) {
+      sceneT += dt;
+      for (const e of events) if (!e.done && e.t <= sceneT) { e.done = true; e.fn(); }
+      if (sceneT >= SCENES[sceneIdx].d) {
+        if (sceneIdx < SCENES.length - 1) startScene(sceneIdx + 1);
+        else { setPlaying(false); sceneT = SCENES[sceneIdx].d; $('#bigPlay').hidden = false; $('#bigPlay em').textContent = 'Revoir la vidéo'; sceneIdx = -1; }
+      }
+      if (sceneIdx >= 0) paintBars();
+    }
+    requestAnimationFrame(loop);
+  }
+  $('#play').addEventListener('click', () => { if (sceneIdx < 0) { startScene(0); } setPlaying(!playing); });
+  $('#bigPlay').addEventListener('click', () => { if (sceneIdx < 0 || sceneT === 0) startScene(Math.max(0, sceneIdx)); setPlaying(true); if (sceneT < .1) speak(SCENES[sceneIdx].say); });
+  $('#restart').addEventListener('click', () => { startScene(0); setPlaying(true); speak(SCENES[0].say); });
+  $('#voice').addEventListener('click', () => {
+    voiceOn = !voiceOn; $('#voice').textContent = 'Voix : ' + (voiceOn ? 'oui' : 'non');
+    if (!voiceOn) try { speechSynthesis.cancel(); } catch {}
+  });
+  addEventListener('keydown', e => {
+    if (e.key === ' ') { e.preventDefault(); $('#play').click(); }
+    if (e.key === 'ArrowRight' && sceneIdx < SCENES.length - 1) startScene(sceneIdx + 1);
+    if (e.key === 'ArrowLeft' && sceneIdx > 0) startScene(sceneIdx - 1);
+  });
+
+  // mise à l'échelle de la scène 1280x720
+  function fit() {
+    const vp = $('.viewport'), k = Math.min(vp.clientWidth / 1280, vp.clientHeight / 720) * .97;
+    $('#stage').style.transform = `translate(-50%, -50%) scale(${k})`;
+  }
+  new ResizeObserver(fit).observe($('.viewport')); fit();
+
+  startScene(0);
+  setPlaying(false);
+  requestAnimationFrame(ts => { lastTs = ts; requestAnimationFrame(loop); });
+}
+</script>
+</body>
+</html>
