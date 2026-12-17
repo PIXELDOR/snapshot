@@ -209,6 +209,22 @@ function routes(app, onChange) {
     res.json({ ok: true, found: Object.keys(ent(pid).applied).length, ent: publicEnt(pid) });
   });
 
+  // Code cadeau : débloque tout gratuitement (CODE_CADEAU dans Render, plusieurs codes séparés par des virgules)
+  const GIFTS = (process.env.CODE_CADEAU || '').split(',').map(s => s.trim().toUpperCase()).filter(s => s.length >= 4);
+  const tries = new Map();
+  app.post('/api/gift', (req, res) => {
+    const pid = cleanId(req.body && req.body.pid), code = String(req.body && req.body.code || '').trim().toUpperCase();
+    if (!pid || !code) return res.status(400).json({ error: 'Écris un code.' });
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0];
+    const t = tries.get(ip) || { n: 0, at: Date.now() };
+    if (Date.now() - t.at > 3600e3) { t.n = 0; t.at = Date.now(); }
+    if (t.n >= 10) return res.status(429).json({ error: 'Trop d\'essais. Réessaie dans une heure.' });
+    if (!GIFTS.includes(code)) { t.n++; tries.set(ip, t); return res.status(400).json({ error: 'Code invalide.' }); }
+    for (const it of ['premium', 'pack_all', 'frame_or', 'frame_neon', 'frame_feu', 'vip', 'album']) grant(pid, it, 'gift-' + it);
+    onChange(pid);
+    res.json({ ok: true, ent: publicEnt(pid) });
+  });
+
   // Choix du cadre photo
   app.post('/api/frame', (req, res) => {
     const pid = cleanId(req.body && req.body.pid), f = req.body && req.body.frame;
