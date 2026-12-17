@@ -17,7 +17,11 @@ app.use(express.static(path.join(__dirname, 'public')));
 pay.routes(app, pid => { for (const g of games.values()) if (g.players.has(pid)) broadcast(g); });
 app.get('/health', (_req, res) => res.send('ok'));
 // Clé Google Maps (facultative) : variable d'environnement GOOGLE_MAPS_KEY
-app.get('/config', (_req, res) => res.json({ mapsKey: process.env.GOOGLE_MAPS_KEY || '' }));
+// Compteur de visites (facultatif) : variable GOATCOUNTER = le nom choisi sur goatcounter.com
+app.get('/config', (_req, res) => res.json({
+  mapsKey: process.env.GOOGLE_MAPS_KEY || '',
+  goat: (process.env.GOATCOUNTER || '').toLowerCase().replace(/[^a-z0-9-]/g, '')
+}));
 
 // Réglages du jeu
 const RULES = {
