@@ -605,6 +605,19 @@
     toast(r.found ? `C'est bon : ${r.found} achat(s) retrouvé(s) !` : 'Aucun achat trouvé avec ce code.');
     await loadShop(); renderShop();
   });
+  // Code cadeau (gardé sur le téléphone, renvoyé à chaque visite au cas où le serveur a redémarré)
+  const sendGift = code => fetch('/api/gift', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid: me.playerId, code }) }).then(r => r.json()).catch(() => ({ error: 'Pas de connexion.' }));
+  $('#giftBtn').addEventListener('click', async () => {
+    const code = $('#giftCode').value.trim();
+    if (!code) return toast('Écris ton code cadeau.');
+    const r = await sendGift(code);
+    if (r.error) return toast(r.error);
+    me.gift = code; save(); $('#giftCode').value = '';
+    confetti(70); sfx.win(); toast('Code validé : tout est débloqué !', 6000);
+    stat('cadeau', 'Code cadeau utilisé');
+    await loadShop(); renderShop();
+  });
+  if (me.gift) sendGift(me.gift).then(r => { if (r.error === 'Code invalide.') { delete me.gift; save(); } });
   // Retour de la page de paiement
   (async () => {
     const q = new URLSearchParams(location.search), paid = q.get('paid');
