@@ -14,6 +14,22 @@
     me.playerId = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).slice(0, 36);
     save();
   }
+  // ---------- Statistiques (GoatCounter : sans cookie, sans pistage) ----------
+  const statQueue = [];
+  function stat(path, title) {
+    const g = window.goatcounter;
+    if (g && g.count) g.count({ path, title, event: true });
+    else statQueue.push([path, title]);
+  }
+  fetch('/config').then(r => r.json()).then(c => {
+    if (!c.goat) return;
+    const s = document.createElement('script');
+    s.async = true; s.src = 'https://gc.zgo.at/count.js';
+    s.dataset.goatcounter = `https://${c.goat}.goatcounter.com/count`;
+    s.onload = () => setTimeout(() => statQueue.splice(0).forEach(([p, t]) => stat(p, t)), 300);
+    document.head.appendChild(s);
+  }).catch(() => {});
+
   const urlCode = new URLSearchParams(location.search).get('code');
   if (urlCode) $('#code').value = urlCode.toUpperCase().slice(0, 4);
 
@@ -217,6 +233,7 @@
   $('#saveProfile').addEventListener('click', () => {
     const n = $('#name').value.trim().replace(/\s+/g, ' ');
     if (n.length < 2) { toast('Entre ton prénom (2 lettres minimum).'); $('#name').focus(); return; }
+    if (!me.name) stat('joueur-nouveau', 'Nouveau joueur (profil créé)');
     me.name = n.slice(0, 20);
     me.avatar = draftAvatar;
     save();
@@ -230,6 +247,7 @@
   $('#create').addEventListener('click', async () => {
     const r = await emit('create', { playerId: me.playerId, name: me.name, avatar: me.avatar });
     if (r.error) return toast(r.error);
+    stat('partie-creee', 'Partie créée');
     me.code = r.code; save();
   });
   $('#join').addEventListener('click', async () => {
@@ -237,6 +255,7 @@
     if (code.length !== 4) return toast('Le code fait 4 lettres.');
     const r = await emit('join', { playerId: me.playerId, name: me.name, avatar: me.avatar, code });
     if (r.error) return toast(r.error);
+    stat('partie-rejointe', 'Partie rejointe');
     me.code = r.code; save();
   });
   $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') $('#join').click(); });
@@ -255,6 +274,7 @@
     }
     const r = await emit('start');
     if (r.error) toast(r.error);
+    else stat('partie-lancee', `Partie lancée (${S.players.length} joueurs)`);
   });
   $('#copyCode').addEventListener('click', async () => {
     const link = `${location.origin}/?code=${S.code}`;
@@ -597,6 +617,7 @@
       else {
         if (r.pid && r.pid !== me.playerId && !me.code) { me.playerId = r.pid; save(); }
         confetti(70); sfx.win(); toast(`Merci ! « ${r.item} » est débloqué.`, 6000);
+        stat('achat', `Achat : ${r.item}`);
       }
     } else if (paid === 'demo') { confetti(70); sfx.win(); toast(`Merci ! « ${q.get('item') || 'Achat'} » est débloqué (démo).`, 6000); }
     openShop();
